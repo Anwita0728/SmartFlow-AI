@@ -1,0 +1,197 @@
+.road-simulation-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.road-simulation-toolbar,
+.road-scenario-panel,
+.road-info-panel,
+.road-controls-panel,
+.road-table-panel,
+.road-analytics-panel {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid rgba(73, 100, 135, .38);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(20, 35, 57, .96), rgba(14, 26, 44, .98));
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .17), inset 0 1px rgba(255, 255, 255, .025);
+}
+
+.road-simulation-toolbar,
+.road-simulation-status,
+.road-simulation-actions,
+.road-section-heading,
+.road-connection-line,
+.road-analytics-metric > span {
+  display: flex;
+  align-items: center;
+}
+
+.road-simulation-toolbar { justify-content: space-between; gap: 12px; }
+.road-simulation-status { gap: 9px; min-width: 0; }
+.road-simulation-status > span:last-child { display: flex; flex-direction: column; gap: 4px; }
+.road-simulation-status strong { color: #dce9f7; font-size: 8px; letter-spacing: .7px; }
+.road-simulation-status small, .road-data-note { color: #91a4bd; font-size: 8px; }
+.road-run-indicator { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #8190a5; }
+.road-run-indicator.is-running { background: var(--sf-green); box-shadow: 0 0 9px rgba(34, 197, 94, .55); }
+.road-simulation-actions { justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
+.road-action-button,
+.road-speed-control select,
+.road-control-field select,
+.road-closure-options select,
+.road-closure-options input,
+.road-filter-control select {
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid rgba(84, 110, 147, .48);
+  border-radius: 7px;
+  color: #d5e3f3;
+  background: #111f34;
+  font: inherit;
+  font-size: 8px;
+}
+.road-action-button { cursor: pointer; }
+.road-action-button:hover:not(:disabled) { border-color: rgba(0, 212, 255, .45); color: #bdf5ff; }
+.road-action-button.primary { border-color: rgba(0, 212, 255, .45); color: #051624; background: linear-gradient(110deg, #63e7ff, #00bddd); font-weight: 700; }
+.road-action-button.pause { border-color: rgba(255, 71, 87, .36); color: #ffd8dc; background: rgba(124, 35, 54, .62); }
+.road-action-button:disabled { cursor: not-allowed; opacity: .45; }
+.road-speed-control,
+.road-control-field,
+.road-closure-options label,
+.road-filter-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #94a8c1;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+.road-speed-control select,
+.road-control-field select,
+.road-closure-options select,
+.road-closure-options input,
+.road-filter-control select { color-scheme: dark; }
+
+.road-section-heading { justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+.road-section-heading > span:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.road-section-heading small { color: #8297b2; font-size: 7px; font-weight: 700; letter-spacing: .65px; }
+.road-section-heading strong { overflow: hidden; color: #e5eef9; font: 600 13px var(--sf-font-heading); text-overflow: ellipsis; }
+.road-scenario-list { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 5px; scrollbar-color: #334a66 transparent; }
+.road-scenario-list button {
+  flex: 0 0 auto;
+  min-height: 29px;
+  padding: 0 9px;
+  border: 1px solid rgba(77, 103, 139, .42);
+  border-radius: 7px;
+  color: #aabbd0;
+  background: rgba(7, 15, 27, .55);
+  font: inherit;
+  font-size: 7px;
+  cursor: pointer;
+}
+.road-scenario-list button:hover,
+.road-scenario-list button.selected { border-color: rgba(0, 212, 255, .4); color: #baf4ff; background: rgba(0, 212, 255, .09); }
+.road-details-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(310px, .92fr); gap: 14px; }
+.road-connection-line { gap: 9px; margin: -2px 0 12px; color: #a9bbd0; font-size: 8px; }
+.road-connection-line i { width: 22px; border-top: 1px dashed var(--sf-cyan); }
+.road-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.road-metric-grid > span { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid rgba(73, 97, 129, .3); border-radius: 8px; background: rgba(7, 15, 27, .36); }
+.road-metric-grid small, .road-active-incidents > small { color: #8499b4; font-size: 6px; font-weight: 700; letter-spacing: .45px; }
+.road-metric-grid strong { overflow: hidden; color: #e2edf9; font: 600 9px var(--sf-font-mono); text-overflow: ellipsis; white-space: nowrap; }
+.road-metric-grid strong.road-density-low { color: #6fe393; }
+.road-metric-grid strong.road-density-moderate { color: #ffdc69; }
+.road-metric-grid strong.road-density-high { color: #ffae64; }
+.road-metric-grid strong.road-density-severe { color: #ff8790; }
+.road-active-incidents { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.road-active-incidents > small { margin-right: 3px; }
+.road-active-incidents > span { padding: 4px 6px; border: 1px solid rgba(255, 176, 32, .23); border-radius: 5px; color: #ffd071; background: rgba(255, 176, 32, .07); font-size: 7px; }
+.road-active-incidents > span.incident-clear { border-color: rgba(113, 144, 170, .2); color: #9fb1c8; background: rgba(105, 133, 162, .07); }
+.road-active-incidents > span.incident-closure { border-color: rgba(255, 71, 87, .27); color: #ff9ba4; background: rgba(255, 71, 87, .08); }
+.road-alternative-routes { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(77, 103, 139, .3); }
+.road-alternative-routes > strong { color: #869bb5; font-size: 6px; letter-spacing: .55px; }
+.road-alternative-routes > span { display: flex; align-items: center; gap: 7px; color: #b7c8dd; font: 7px var(--sf-font-mono); }
+.road-alternative-routes > span i { width: 14px; border-top: 2px dashed #55e1ff; }
+.road-alternative-routes > span.no-alternative { color: #ff9ba4; font-family: var(--sf-font-body); }
+.road-status-badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 6px; border: 1px solid rgba(34, 197, 94, .24); border-radius: 5px; color: #82e8a1; background: rgba(34, 197, 94, .08); font-size: 6px; font-weight: 700; white-space: nowrap; }
+.road-status-badge.road-density-moderate { border-color: rgba(250, 204, 21, .27); color: #ffdc69; background: rgba(250, 204, 21, .08); }
+.road-status-badge.road-density-high { border-color: rgba(251, 146, 60, .3); color: #ffae64; background: rgba(251, 146, 60, .09); }
+.road-status-badge.road-density-severe { border-color: rgba(255, 71, 87, .28); color: #ff9ba4; background: rgba(255, 71, 87, .1); }
+.road-status-badge.road-density-closed { border-color: rgba(147, 160, 179, .28); color: #bac4d1; background: rgba(105, 117, 135, .12); }
+.road-density-low { color: #6fe393; }
+.road-density-moderate { color: #ffdc69; }
+.road-density-high { color: #ffae64; }
+.road-density-severe { color: #ff8790; }
+.road-density-closed { color: #b9c3cf; }
+
+.road-controls-panel .road-section-heading { margin-bottom: 9px; }
+.road-control-field { justify-content: space-between; margin-bottom: 9px; }
+.road-control-field select { min-width: 150px; }
+.road-control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.road-control-grid button,
+.road-row-action {
+  min-height: 29px;
+  padding: 4px 7px;
+  border: 1px solid rgba(76, 103, 139, .38);
+  border-radius: 7px;
+  color: #b8c8dc;
+  background: rgba(7, 15, 27, .46);
+  font: inherit;
+  font-size: 7px;
+  cursor: pointer;
+}
+.road-control-grid button:hover:not(:disabled),
+.road-row-action:hover { border-color: rgba(0, 212, 255, .37); color: #b8f4ff; }
+.road-control-grid button.danger { border-color: rgba(255, 71, 87, .27); color: #ffadb5; background: rgba(115, 32, 50, .18); }
+.road-control-grid button:disabled { cursor: not-allowed; opacity: .45; }
+.road-closure-options { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr) minmax(55px, .45fr); gap: 7px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(77, 103, 139, .3); }
+.road-closure-options label { align-items: flex-start; flex-direction: column; gap: 5px; }
+.road-closure-options select, .road-closure-options input { width: 100%; min-width: 0; min-height: 29px; }
+.road-control-footnote { display: block; margin-top: 8px; color: #879bb5; font-size: 7px; line-height: 1.5; }
+
+.road-table-heading { align-items: flex-end; }
+.road-table-scroll { width: 100%; overflow-x: auto; border: 1px solid rgba(76, 101, 136, .32); border-radius: 8px; }
+.road-network-table { width: 100%; min-width: 970px; border-collapse: collapse; text-align: left; }
+.road-network-table th { padding: 0; border-bottom: 1px solid rgba(77, 103, 139, .35); background: rgba(7, 15, 27, .52); }
+.road-network-table th button { width: 100%; min-height: 34px; padding: 0 8px; border: 0; color: #8499b3; background: transparent; font: inherit; font-size: 6px; font-weight: 700; letter-spacing: .4px; text-align: left; white-space: nowrap; cursor: pointer; }
+.road-network-table th button:hover { color: var(--sf-cyan); }
+.road-network-table td { padding: 8px; border-bottom: 1px solid rgba(77, 103, 139, .22); color: #b8c8dc; font: 7px var(--sf-font-mono); white-space: nowrap; }
+.road-network-table tr:last-child td { border-bottom: 0; }
+.road-network-table tbody tr { cursor: pointer; }
+.road-network-table tbody tr:hover { background: rgba(0, 212, 255, .045); }
+.road-network-table tbody tr.selected { background: rgba(0, 212, 255, .075); }
+.road-network-table td:first-child { min-width: 135px; }
+.road-network-table td:first-child strong, .road-network-table td:first-child small { display: block; }
+.road-network-table td:first-child strong { color: #e2edf9; font: 600 8px var(--sf-font-body); }
+.road-network-table td:first-child small { margin-top: 4px; color: #879bb4; font-size: 6px; }
+.road-network-table td .road-status-badge { font-family: var(--sf-font-body); }
+.road-row-action { min-height: 23px; padding: 2px 6px; }
+.road-table-empty { padding: 20px !important; color: #97a9c1 !important; text-align: center; }
+.road-table-footer { margin-top: 9px; color: #8b9eb7; font-size: 7px; }
+
+.road-analytics-id { padding: 5px 7px; border: 1px solid rgba(129, 140, 248, .25); border-radius: 5px; color: #bdc4ff; background: rgba(129, 140, 248, .08); font: 700 7px var(--sf-font-mono); }
+.road-analytics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.road-analytics-metric { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid rgba(77, 103, 139, .3); border-radius: 8px; background: rgba(7, 15, 27, .35); }
+.road-analytics-metric > small { color: #92a5bd; font-size: 7px; }
+.road-analytics-metric > span { justify-content: space-between; gap: 4px; color: #b9c9dc; font: 8px var(--sf-font-mono); }
+.road-analytics-metric > span i { color: #7790ab; font-style: normal; }
+.road-analytics-metric > span strong, .road-analytics-metric > strong { color: #8beaff; font: 700 11px var(--sf-font-mono); }
+.road-analytics-metric > strong { margin-top: auto; }
+
+@media (max-width: 850px) {
+  .road-details-grid { grid-template-columns: 1fr; }
+  .road-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .road-simulation-toolbar { align-items: flex-start; flex-direction: column; }
+  .road-simulation-actions { justify-content: flex-start; }
+  .road-section-heading { align-items: flex-start; flex-direction: column; }
+  .road-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .road-closure-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .road-closure-options label:last-child { grid-column: 1 / -1; max-width: 120px; }
+  .road-analytics-grid { grid-template-columns: 1fr 1fr; }
+  .road-analytics-metric > span { flex-wrap: wrap; }
+}

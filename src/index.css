@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  --sf-bg: #070d19;
+  --sf-sidebar: #0b1424;
+  --sf-card: #121f33;
+  --sf-elevated: #1d2d44;
+  --sf-cyan: #00d4ff;
+  --sf-indigo: #818cf8;
+  --sf-text: #f1f5f9;
+  --sf-muted: #94a3b8;
+  --sf-border: #26364c;
+  --sf-red: #ff4757;
+  --sf-amber: #ffb020;
+  --sf-green: #22c55e;
+  --sf-font-heading: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  --sf-font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --sf-font-mono: 'JetBrains Mono', 'Consolas', monospace;
+  font-family: var(--sf-font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  color: var(--sf-text);
+  background: var(--sf-bg);
+  text-size-adjust: 100%;
+  font-kerning: normal;
+}
+
+h1, h2, h3, .metric-value, .brand-name {
+  font-family: var(--sf-font-heading);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--sf-bg);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--sf-cyan);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--sf-bg);
+  background: var(--sf-cyan);
+}
+
+#root {
+  min-height: 100vh;
+}
