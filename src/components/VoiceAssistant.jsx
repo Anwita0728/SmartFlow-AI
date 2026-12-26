@@ -182,6 +182,7 @@ export default function VoiceAssistant() {
   const recognitionActiveRef = useRef(false)
   const listeningIntentRef = useRef(false)
   const restartTimerRef = useRef(null)
+  const silenceTimerRef = useRef(null)
   const restartCountRef = useRef(0)
   const networkErrorCountRef = useRef(0)
   const fatalRecognitionRef = useRef(false)
@@ -192,6 +193,7 @@ export default function VoiceAssistant() {
   const lastSpokenRef = useRef('')
   const openRef = useRef(open)
   const latestRef = useRef(null)
+  const sendMessageRef = useRef(null)
   const announcedProximityRef = useRef(0)
   const announcedRoadRef = useRef(0)
   const { city } = useCity()
@@ -202,7 +204,8 @@ export default function VoiceAssistant() {
   useLayoutEffect(() => {
     openRef.current = open
     latestRef.current = { language }
-  }, [open, language])
+    sendMessageRef.current = sendMessage
+  })
 
   useEffect(() => {
     const synthesis = window.speechSynthesis
@@ -230,6 +233,13 @@ export default function VoiceAssistant() {
     if (restartTimerRef.current !== null) {
       window.clearTimeout(restartTimerRef.current)
       restartTimerRef.current = null
+    }
+  }
+
+  function clearSilenceTimer() {
+    if (silenceTimerRef.current !== null) {
+      window.clearTimeout(silenceTimerRef.current)
+      silenceTimerRef.current = null
     }
   }
 
@@ -272,6 +282,15 @@ export default function VoiceAssistant() {
       if (transcript) setErrorMessage('')
       if (receivedFinal) setStatus('processing')
       else setStatus('listening')
+      if (finalTranscriptRef.current.trim()) {
+        clearSilenceTimer()
+        silenceTimerRef.current = window.setTimeout(() => {
+          silenceTimerRef.current = null
+          const completedTranscript = finalTranscriptRef.current.trim()
+          if (!completedTranscript || isProcessingRef.current || !listeningIntentRef.current) return
+          sendMessageRef.current?.(completedTranscript)
+        }, 800)
+      }
     }
     recognition.onerror = (event) => {
       const code = event.error
@@ -302,7 +321,7 @@ export default function VoiceAssistant() {
     }
     recognition.onend = () => {
       recognitionActiveRef.current = false
-      if (restartTimerRef.current !== null) return
+      if (restartTimerRef.current !== null || silenceTimerRef.current !== null) return
       if (fatalRecognitionRef.current) return
       if (listeningIntentRef.current && openRef.current && !isSpeakingRef.current && !isProcessingRef.current) {
         if (restartCountRef.current >= MAX_RESTARTS || networkErrorCountRef.current >= 2) {
@@ -361,6 +380,7 @@ export default function VoiceAssistant() {
     restartCountRef.current = 0
     networkErrorCountRef.current = 0
     fatalRecognitionRef.current = false
+    clearSilenceTimer()
     finalTranscriptRef.current = ''
     setErrorMessage('')
     startExistingRecognition()
@@ -368,7 +388,10 @@ export default function VoiceAssistant() {
 
   function stopRecognition({ abort = false, clearIntent = true } = {}) {
     clearRestartTimer()
-    if (clearIntent) setListeningIntent(false)
+    if (clearIntent) {
+      clearSilenceTimer()
+      setListeningIntent(false)
+    }
     const recognition = recognitionRef.current
     if (recognition && recognitionActiveRef.current) {
       try {
@@ -455,7 +478,8 @@ export default function VoiceAssistant() {
 
   function sendMessage(message = draft) {
     const question = message.trim()
-    if (!question) return
+    if (!question || isProcessingRef.current) return
+    clearSilenceTimer()
     const shouldResume = conversationMode && listeningIntentRef.current
     setListeningIntent(shouldResume)
     isProcessingRef.current = true
@@ -535,6 +559,8 @@ export default function VoiceAssistant() {
     if (listeningIntentRef.current) {
       stopRecognition()
       setErrorMessage('')
+      const completedTranscript = finalTranscriptRef.current.trim()
+      if (completedTranscript) sendMessage(completedTranscript)
       return
     }
     if (isSpeakingRef.current) stopSpeaking()
@@ -608,6 +634,7 @@ export default function VoiceAssistant() {
     openRef.current = false
     listeningIntentRef.current = false
     clearRestartTimer()
+    clearSilenceTimer()
     try {
       recognitionRef.current?.abort()
     } catch {
@@ -624,7 +651,6 @@ export default function VoiceAssistant() {
     speaking: 'Speaking',
     'microphone-unavailable': 'Microphone unavailable',
   }
-
   return (
     <>
       <button className={`voice-fab${open ? ' voice-active' : ''}`} onClick={() => open ? closeAssistant() : setOpen(true)} aria-label={open ? 'Close voice assistant' : 'Open voice assistant'}>

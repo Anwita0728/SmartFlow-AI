@@ -147,7 +147,9 @@ export default function TrafficMapCanvas({ layers = DEFAULT_LAYERS, selectedRoad
     : node.green
   const countdown = selectedNode === 'B' ? simulation.remainingTime : node.countdown
   const ambulanceStatus = selectedNode === 'B' && simulation.ambulanceJourney && !simulation.ambulanceJourney.completed
-    ? `En route · ${simulation.ambulanceJourney.direction}`
+    ? simulation.ambulanceJourney.direction
+      ? `En route · ${simulation.ambulanceJourney.direction}`
+      : 'En route · no intersection priority'
     : selectedNode === 'B' && simulation.emergencyDirection
       ? `${simulation.ambulancePending ? 'Priority waiting' : simulation.ambulanceGranted ? 'Priority active' : 'Clearing'} · ${simulation.emergencyDirection}`
       : 'Standby'

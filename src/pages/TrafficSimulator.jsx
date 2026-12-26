@@ -134,9 +134,25 @@ function cityRoute(cityId, start, destination, simulation) {
   return findConnectedRoute(start, destination, simulation, INDIAN_CITIES[cityId])
 }
 
-function ambulanceApproachForNode(fromNode, node) {
+function ambulanceApproachForNode(fromNode, node, city) {
   if (node !== 'B') return null
-  return fromNode === 'A' ? 'West' : fromNode === 'C' ? 'East' : fromNode === 'E' ? 'South' : null
+  const approach = city.intersections[fromNode]
+  const intersection = city.intersections[node]
+  if (!approach || !intersection) return null
+  const dx = intersection.x - approach.x
+  const dy = intersection.y - approach.y
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx > 0 ? 'West' : dx < 0 ? 'East' : null
+  }
+  return dy > 0 ? 'North' : dy < 0 ? 'South' : null
+}
+
+function ambulanceApproachOnRoute(routeNodes, city, intersectionNode = 'B', startAt = 1) {
+  for (let index = Math.max(1, startAt); index < routeNodes.length; index += 1) {
+    if (routeNodes[index] !== intersectionNode) continue
+    return ambulanceApproachForNode(routeNodes[index - 1], intersectionNode, city)
+  }
+  return null
 }
 
 function createAmbulanceJourney(state, action) {
@@ -153,6 +169,7 @@ function createAmbulanceJourney(state, action) {
     destinationNode,
     speedKph: Math.max(20, Math.min(80, Number(action.speedKph ?? state.ambulanceSpeedKph))),
     direction: action.direction,
+    routeBased: Boolean(action.routeBased),
     started: false,
     completed: false,
   }
@@ -595,7 +612,11 @@ function advanceAmbulance(state, deltaSeconds, secondsElapsed) {
     return refreshProximity(next)
   }
 
-  const approach = ambulanceApproachForNode(journey.routeNodes[position.edgeIndex], journey.routeNodes[position.edgeIndex + 1])
+  const approach = ambulanceApproachForNode(
+    journey.routeNodes[position.edgeIndex],
+    journey.routeNodes[position.edgeIndex + 1],
+    INDIAN_CITIES[next.cityId],
+  )
   const stopLineKm = Math.max(edgeStartKm, edgeEndKm - 0.01)
   const desiredProgressKm = Math.min(journey.totalDistanceKm, journey.progressKm + distanceDelta)
   if (approach && desiredProgressKm >= stopLineKm &&
@@ -640,11 +661,11 @@ function ambulanceRouteAfterRoadChange(state, roadNetwork) {
     if (!route) return { ...state, ambulanceJourney: { ...journey, waitingForRoad: true } }
     const routeNodes = route.nodes
     const routeEdges = route.edges.map((road) => road.id)
-    const approachIndex = routeNodes.indexOf('B')
-    const priorityDirection = approachIndex > 0
-      ? ambulanceApproachForNode(routeNodes[approachIndex - 1], 'B')
-      : state.emergencyDirection
-    const directionChanged = priorityDirection && priorityDirection !== state.emergencyDirection
+    const priorityDirection = ambulanceApproachOnRoute(routeNodes, INDIAN_CITIES[state.cityId])
+    const updatedPriorityDirection = state.intersectionAmbulance?.entered
+      ? state.emergencyDirection
+      : priorityDirection
+    const directionChanged = updatedPriorityDirection !== state.emergencyDirection
     const updated = {
       ...state,
       ambulanceJourney: {
@@ -654,8 +675,16 @@ function ambulanceRouteAfterRoadChange(state, roadNetwork) {
         totalDistanceKm: route.distanceKm,
         waitingForRoad: false,
       },
-      ...(directionChanged ? {
-        emergencyDirection: priorityDirection,
+      ...(directionChanged && journey.routeBased ? {
+        emergencyDirection: updatedPriorityDirection,
+        ambulancePending: Boolean(updatedPriorityDirection),
+        ambulanceGranted: false,
+        intersectionAmbulance: updatedPriorityDirection ? state.intersectionAmbulance : null,
+        ...(updatedPriorityDirection && state.signalPhase === 'green'
+          ? { remainingTime: Math.min(state.remainingTime, 3) }
+          : {}),
+      } : directionChanged && updatedPriorityDirection ? {
+        emergencyDirection: updatedPriorityDirection,
         ambulancePending: true,
         ambulanceGranted: false,
         remainingTime: state.signalPhase === 'green' ? Math.min(state.remainingTime, 3) : state.remainingTime,
@@ -663,7 +692,7 @@ function ambulanceRouteAfterRoadChange(state, roadNetwork) {
     }
     const routeChanged = routeEdges.join(',') !== journey.routeEdges.join(',')
     return routeChanged || directionChanged
-      ? addLog(updated, 'Ambulance route recalculated', `${routeNodes.join(' → ')} · closure-aware simulated route${directionChanged ? ` · ${priorityDirection} signal priority queued` : ''}`, 'emergency')
+      ? addLog(updated, 'Ambulance route recalculated', `${routeNodes.join(' → ')} · closure-aware simulated route${directionChanged && priorityDirection ? ` · ${priorityDirection} signal priority queued` : directionChanged ? ' · no intersection priority required' : ''}`, 'emergency')
       : updated
   }
   const routeEdges = journey.routeEdges.map((id) => roadNetwork.find((road) => road.id === id))
@@ -690,11 +719,16 @@ function ambulanceRouteAfterRoadChange(state, roadNetwork) {
   const routeNodes = [...journey.routeNodes.slice(0, currentIndex + 2), ...route.nodes.slice(1)]
   const updatedRouteEdges = [...journey.routeEdges.slice(0, currentIndex + 1), ...route.edges.map((road) => road.id)]
   const totalDistanceKm = updatedRouteEdges.reduce((sum, id) => sum + (roadNetwork.find((road) => road.id === id)?.distanceKm ?? 0), 0)
-  const approachIndex = routeNodes.indexOf('B', currentIndex + 1)
-  const priorityDirection = approachIndex > 0
-    ? ambulanceApproachForNode(routeNodes[approachIndex - 1], 'B')
-    : null
-  const directionChanged = priorityDirection && priorityDirection !== state.emergencyDirection
+  const priorityDirection = ambulanceApproachOnRoute(
+    routeNodes,
+    INDIAN_CITIES[state.cityId],
+    'B',
+    currentIndex + 1,
+  )
+  const updatedPriorityDirection = state.intersectionAmbulance?.entered
+    ? state.emergencyDirection
+    : priorityDirection
+  const directionChanged = updatedPriorityDirection !== state.emergencyDirection
   const updated = {
     ...state,
     ambulanceJourney: {
@@ -704,14 +738,22 @@ function ambulanceRouteAfterRoadChange(state, roadNetwork) {
       totalDistanceKm,
       waitingForRoad: false,
     },
-    ...(directionChanged ? {
-      emergencyDirection: priorityDirection,
+    ...(directionChanged && journey.routeBased ? {
+      emergencyDirection: updatedPriorityDirection,
+      ambulancePending: Boolean(updatedPriorityDirection),
+      ambulanceGranted: false,
+      intersectionAmbulance: updatedPriorityDirection ? state.intersectionAmbulance : null,
+      ...(updatedPriorityDirection && state.signalPhase === 'green'
+        ? { remainingTime: Math.min(state.remainingTime, 3) }
+        : {}),
+    } : directionChanged && updatedPriorityDirection ? {
+      emergencyDirection: updatedPriorityDirection,
       ambulancePending: true,
       ambulanceGranted: false,
       remainingTime: state.signalPhase === 'green' ? Math.min(state.remainingTime, 3) : state.remainingTime,
     } : {}),
   }
-  return addLog(updated, 'Ambulance route recalculated', `${routeNodes.join(' → ')} · closure-aware simulated route${directionChanged ? ` · ${priorityDirection} signal priority queued` : ''}`, 'emergency')
+  return addLog(updated, 'Ambulance route recalculated', `${routeNodes.join(' → ')} · closure-aware simulated route${directionChanged && priorityDirection ? ` · ${priorityDirection} signal priority queued` : directionChanged ? ' · no intersection priority required' : ''}`, 'emergency')
 }
 
 function setRoadClosure(state, { roadId, reason, mode = 'indefinite', direction, durationMinutes = 5 }) {
@@ -1088,11 +1130,8 @@ function reducer(state, action) {
       const destinationNode = action.destinationNode ?? road.to
       const route = cityRoute(state.cityId, originNode, destinationNode, state)
       if (!route) return addLog(state, 'Ambulance route unavailable', `No open route connects ${INDIAN_CITIES[state.cityId].intersections[originNode].name} to ${INDIAN_CITIES[state.cityId].intersections[destinationNode].name}.`, 'warning')
-      const nodeIndex = route.nodes.indexOf('B')
-      const direction = nodeIndex > 0
-        ? ambulanceApproachForNode(route.nodes[nodeIndex - 1], 'B')
-        : action.direction ?? 'West'
-      return reducer(state, { type: 'REQUEST_AMBULANCE', direction, originNode, destinationNode })
+      const direction = ambulanceApproachOnRoute(route.nodes, INDIAN_CITIES[state.cityId])
+      return reducer(state, { type: 'REQUEST_AMBULANCE', direction, originNode, destinationNode, routeBased: true })
     }
     case 'SET_ROAD_SCENARIO':
       return roadScenarioState(state, action.scenario)
@@ -1104,19 +1143,35 @@ function reducer(state, action) {
       }
       const journey = createAmbulanceJourney(state, action)
       if (!journey) return addLog(state, 'Ambulance route unavailable', `No open simulated route connects ${INDIAN_CITIES[state.cityId].intersections[action.originNode ?? 'B'].name} to ${INDIAN_CITIES[state.cityId].intersections[action.destinationNode ?? state.ambulanceDestination].name}.`, 'warning')
+      const priorityDirection = action.routeBased
+        ? ambulanceApproachOnRoute(journey.routeNodes, INDIAN_CITIES[state.cityId])
+        : action.direction
+      journey.direction = priorityDirection
       const matchedDrivers = matchingDriverNames({ ...state, ambulanceJourney: journey })
+      if (action.routeBased && !priorityDirection) {
+        const next = {
+          ...state,
+          simulationRunning: true,
+          ambulanceDestination: journey.destinationNode,
+          ambulanceSpeedKph: journey.speedKph,
+          ambulanceJourney: { ...journey, started: true },
+        }
+        const detected = addLog(next, 'Ambulance detected · road network', 'Selected route does not enter the signalized intersection · no intersection priority requested', 'emergency')
+        const routed = addLog(detected, 'Ambulance route calculated', `${journey.routeNodes.join(' → ')} · ${journey.totalDistanceKm.toFixed(1)} km · ${journey.speedKph} km/h simulated speed`, 'emergency')
+        return addLog(routed, 'Nearby simulated drivers identified', `${matchedDrivers.length} driver profile${matchedDrivers.length === 1 ? '' : 's'} overlap the ambulance road or planned route${matchedDrivers.length ? ` · ${matchedDrivers.join(', ')}` : ''}`, 'emergency')
+      }
       const intersectionAmbulance = {
-        direction: action.direction,
+        direction: priorityDirection,
         progress: STOP_LINE_PROGRESS - 0.04,
         entered: false,
         completed: false,
       }
       if (!state.simulationRunning) {
-        const alreadyGreen = state.signalPhase === 'green' && state.activeDirection === action.direction
+        const alreadyGreen = state.signalPhase === 'green' && state.activeDirection === priorityDirection
         const next = {
           ...state,
           simulationRunning: true,
-          emergencyDirection: action.direction,
+          emergencyDirection: priorityDirection,
           intersectionAmbulance,
           ambulancePending: !alreadyGreen,
           ambulanceGranted: alreadyGreen,
@@ -1128,19 +1183,19 @@ function reducer(state, action) {
             : state.signalPhase === 'green' ? Math.min(state.remainingTime, 3) : state.remainingTime,
         }
         const started = addLog(next, 'Simulation started for emergency response', `${state.mode === 'adaptive' ? 'Adaptive' : 'Fixed-time'} controller · ${state.activeDirection} is green`, 'system')
-        const detected = addLog(started, `Ambulance detected · ${action.direction}`, alreadyGreen
+        const detected = addLog(started, `Ambulance detected · ${priorityDirection}`, alreadyGreen
           ? 'Approach already has green · checking conflicting movements before entry'
           : `${state.activeDirection} green ends within ${next.remainingTime}s · full yellow and all-red clearance before priority grant`, 'emergency')
         const granted = alreadyGreen
-          ? addLog(detected, `Ambulance priority granted · ${action.direction}`, 'Approach already has green · conflicting movements remain red', 'emergency')
+          ? addLog(detected, `Ambulance priority granted · ${priorityDirection}`, 'Approach already has green · conflicting movements remain red', 'emergency')
           : detected
         const routed = addLog(granted, 'Ambulance route calculated', `${journey.routeNodes.join(' → ')} · ${journey.totalDistanceKm.toFixed(1)} km · ${journey.speedKph} km/h simulated speed`, 'emergency')
         return addLog(routed, 'Nearby simulated drivers identified', `${matchedDrivers.length} driver profile${matchedDrivers.length === 1 ? '' : 's'} overlap the ambulance road or planned route${matchedDrivers.length ? ` · ${matchedDrivers.join(', ')}` : ''}`, 'emergency')
       }
-      if (state.signalPhase === 'green' && state.activeDirection === action.direction) {
+      if (state.signalPhase === 'green' && state.activeDirection === priorityDirection) {
         const next = {
           ...state,
-          emergencyDirection: action.direction,
+          emergencyDirection: priorityDirection,
           intersectionAmbulance,
           ambulanceGranted: true,
           ambulanceDestination: journey.destinationNode,
@@ -1148,14 +1203,14 @@ function reducer(state, action) {
           ambulanceJourney: { ...journey, started: true },
           remainingTime: Math.max(state.remainingTime, AMBULANCE_GREEN),
         }
-        const detected = addLog(next, `Ambulance detected · ${action.direction}`, 'Approach already has green · checking conflicting movements before entry', 'emergency')
-        const granted = addLog(detected, `Ambulance priority granted · ${action.direction}`, 'Approach already has green · conflicting movements remain red', 'emergency')
+        const detected = addLog(next, `Ambulance detected · ${priorityDirection}`, 'Approach already has green · checking conflicting movements before entry', 'emergency')
+        const granted = addLog(detected, `Ambulance priority granted · ${priorityDirection}`, 'Approach already has green · conflicting movements remain red', 'emergency')
         const routed = addLog(granted, 'Ambulance route calculated', `${journey.routeNodes.join(' → ')} · ${journey.totalDistanceKm.toFixed(1)} km · ${journey.speedKph} km/h simulated speed`, 'emergency')
         return addLog(routed, 'Nearby simulated drivers identified', `${matchedDrivers.length} driver profile${matchedDrivers.length === 1 ? '' : 's'} overlap the ambulance road or planned route${matchedDrivers.length ? ` · ${matchedDrivers.join(', ')}` : ''}`, 'emergency')
       }
       const next = {
         ...state,
-        emergencyDirection: action.direction,
+        emergencyDirection: priorityDirection,
         intersectionAmbulance,
         ambulancePending: true,
         ambulanceDestination: journey.destinationNode,
@@ -1166,7 +1221,7 @@ function reducer(state, action) {
       const currentPhaseDetail = state.signalPhase === 'green'
         ? `${state.activeDirection} green ends within ${next.remainingTime}s · full yellow and all-red clearance before priority grant`
         : `${state.signalPhase} completes before priority grant · yellow and all-red interlock remains active`
-      const detected = addLog(next, `Ambulance detected · ${action.direction}`, currentPhaseDetail, 'emergency')
+      const detected = addLog(next, `Ambulance detected · ${priorityDirection}`, currentPhaseDetail, 'emergency')
       const routed = addLog(detected, 'Ambulance route calculated', `${journey.routeNodes.join(' → ')} · ${journey.totalDistanceKm.toFixed(1)} km · ${journey.speedKph} km/h simulated speed`, 'emergency')
       return addLog(routed, 'Nearby simulated drivers identified', `${matchedDrivers.length} driver profile${matchedDrivers.length === 1 ? '' : 's'} overlap the ambulance road or planned route${matchedDrivers.length ? ` · ${matchedDrivers.join(', ')}` : ''}`, 'emergency')
     }
@@ -1418,7 +1473,7 @@ export default function TrafficSimulator() {
   const roadQueueCounts = { North: 0, East: 0, South: 0, West: 0 }
   state.roadVehicles.forEach((vehicle) => {
     if (vehicle.toNode !== 'B' || vehicle.waitSeconds <= 0) return
-    const direction = ambulanceApproachForNode(vehicle.fromNode, vehicle.toNode)
+    const direction = ambulanceApproachForNode(vehicle.fromNode, vehicle.toNode, city)
     if (direction) roadQueueCounts[direction] += 1
   })
   const counts = Object.fromEntries(DIRECTIONS.map((direction) => [

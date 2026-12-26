@@ -102,19 +102,6 @@ export default function RoadNetworkPanel({ selectedRoadId, onSelectRoad }) {
     })
   }
 
-  function ambulanceApproach() {
-    const adjacentNode = selectedRoad.from === 'B'
-      ? selectedRoad.to
-      : selectedRoad.to === 'B' ? selectedRoad.from : null
-    if (adjacentNode === 'A') return 'West'
-    if (adjacentNode === 'C') return 'East'
-    if (adjacentNode === 'E') return 'South'
-    if (directionFrom === 'A' && directionTo === 'B') return 'West'
-    if (directionFrom === 'C' && directionTo === 'B') return 'East'
-    if (directionFrom === 'E' && directionTo === 'B') return 'South'
-    return 'West'
-  }
-
   return (
     <section className="road-simulation-workspace" aria-label="Connected road traffic simulation">
       <section className="road-simulation-toolbar panel">
@@ -189,7 +176,13 @@ export default function RoadNetworkPanel({ selectedRoadId, onSelectRoad }) {
             <button type="button" onClick={() => dispatch({ type: 'SET_ROAD_INCIDENT', roadId: selectedRoad.id, incident: 'construction', enabled: true })}>Simulate construction</button>
             <button type="button" onClick={() => dispatch({ type: 'SET_ROAD_INCIDENT', roadId: selectedRoad.id, incident: 'water', enabled: true })}>Simulate waterlogging</button>
             <button type="button" onClick={() => dispatch({ type: 'CLEAR_ROAD_INCIDENT', roadId: selectedRoad.id })}>Clear incident</button>
-            <button type="button" onClick={() => dispatch({ type: 'ADD_ROAD_AMBULANCE', roadId: selectedRoad.id, direction: ambulanceApproach() })} disabled={activeAmbulance}>Add ambulance</button>
+            <button type="button" onClick={() => dispatch({
+              type: 'ADD_ROAD_AMBULANCE',
+              roadId: selectedRoad.id,
+              originNode: directionFrom,
+              destinationNode: directionTo,
+              direction,
+            })} disabled={activeAmbulance}>Add ambulance</button>
           </div>
           <div className="road-closure-options">
             <label>Closure reason
